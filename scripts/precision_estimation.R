@@ -1,7 +1,7 @@
 # Script to perform a simulation to estimate the precision of the primary
 # outcome for the project:
 # "Computational Reproducibility in Sports Science"
-# date: 05/2025
+# date: 11/2025
 # author: Simon Nolte
 
 # load packages
@@ -11,7 +11,7 @@ library(dplyr)      # data wrangling
 library(ggplot2)    # visualization
 
 # default for study level reproducibility is beta(2, 2)
-sim <- function(n = 50, a = 2, b = 2, pooled = "partial") {
+sim <- function(n = 50, beta = c(2, 2)) {
   d <- data.frame(
     id = seq_len(n)
   )
@@ -21,7 +21,7 @@ sim <- function(n = 50, a = 2, b = 2, pooled = "partial") {
   d$pcn <- rnbinom(n, 1.5, 0.25)
   
   # use a beta distribution to simulate the proportion per study
-  d$prop <- rbeta(n, a, b)
+  d$prop <- rbeta(n, beta[[1]], beta[[2]])
   
   # drop studies with zero primary claims
   d <- d[d$pcn != 0, ]
@@ -31,42 +31,24 @@ sim <- function(n = 50, a = 2, b = 2, pooled = "partial") {
   
   # simulate success for each primary claim
   d_long$number <- ave(d_long$id, d_long$id, FUN = seq_along)
-  d_long$value <- mapply(function(p) rbinom(1, 1, p), d_long$prop)
+  d_long$value <- rbinom(nrow(d_long), 1, d_long$prop)
   
-  if (pooled == "partial") {
-    # partial pooling
-    mod <- glmer(value ~ 1 + (1 | id), family = binomial, data = d_long)
-    prop <- plogis(fixef(mod))
-    ci_logit <- confint(mod, parm = "(Intercept)", method = "Wald")
-    ci_prop <- plogis(ci_logit)
-    data.frame(
-      x = prop[[1]],
-      ci_lower = ci_prop[,1],
-      ci_upper = ci_prop[,2]
-    )
-  } else {
-    if (pooled == "full") {
-      # completely pooled
-      o <- BinomCI(sum(d_long$value), nrow(d_long), conf.level = 0.95, method = "wald")
-    } else if (pooled == "no") {
-      # not pooled
-      mean_props <- aggregate(value ~ id, data = d_long, FUN = mean)
-      o <- BinomCI(mean(mean_props$value) * nrow(mean_props), nrow(mean_props), conf.level = 0.95, method = "wald")
-    } else {
-      stop("Choose 'partial', 'full' or 'no' for pooled argument.")
-    }
-    data.frame(
-      x = o[[1,1]],
-      ci_lower = o[[1,2]],
-      ci_upper = o[[1,3]]
-    )
-  }
+  # partial pooling
+  mod <- glmer(value ~ 1 + (1 | id), family = binomial, data = d_long)
+  prop <- plogis(fixef(mod))
+  ci_logit <- confint(mod, parm = "(Intercept)", method = "Wald")
+  ci_prop <- plogis(ci_logit)
+  data.frame(
+    x = prop[[1]],
+    ci_lower = ci_prop[,1],
+    ci_upper = ci_prop[,2]
+  )
 }
 
 # set random seed
 set.seed(4711)
 # run 1000 simulations (uncomment to run!)
-#sim_results <- purrr::map_dfr(1:1000, ~ sim(pooled = "partial"))
+#sim_results <- purrr::map_dfr(1:1000, ~ sim())
 # save and load simulation results (uncomment to run!)
 #save(sim_results, file = "data/sim_results.Rda")
 load("data/sim_results.Rda")
