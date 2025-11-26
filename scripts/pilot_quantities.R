@@ -72,3 +72,13 @@ sum(d$has_ci) / n
 # proportion of PC that only provide a p-value
 sum(d$has_pvalue & !(d$has_ci | d$has_es | d$has_es_st | d$has_sd | d$has_se | d$has_statistic)) / n
 #> 0.03
+
+# how many different numbers are reported for each PC?
+n_per_pc <- d$has_ci + d$has_es + d$has_es_st + d$has_sd + d$has_se + d$has_statistic
+table(n_per_pc)
+#> 0: 7
+#> 1: 60
+#> 2: 74
+#> 3: 8
+#> 4: 3
+table(n_per_pc) / nrow(d)
