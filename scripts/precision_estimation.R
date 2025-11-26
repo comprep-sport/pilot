@@ -70,7 +70,7 @@ load_sim <- function(name) {
 # function to calculate mean values for simulation results
 analyse_sim <- function(data) {
   # remove problematic fits
-  d <- data[data$width > 0.05, ]
+  d <- data[data$width > 0.03, ]
   c(
     mean = mean(d$x),
     ci_lower = mean(d$ci_lower),
@@ -119,5 +119,8 @@ p_sim <- ggplot(o, aes(x = width)) +
   )
 ggsave("plots/sim_results.png", plot = p_sim, dpi = 300, width = 5, height = 3.5, bg = "white")  
 
+# 100% reduction (coding all claims without shared data as "non-reproducible")
 # even for modest response rates, a 100% reduction will lead to very small estimates
-# sim(100, response_rate = 0.5, beta_nonresponse = c(0,1))
+#run_sim(name = "minus100", k = 1000, n = n_total, response_rate = 0.5, beta_nonresponse = c(0,1))
+load_sim("minus100") |> analyse_sim()
+#> 0.064 [0.027, 0.134] # 122 excluded
